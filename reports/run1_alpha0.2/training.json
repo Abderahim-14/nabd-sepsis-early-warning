@@ -1,0 +1,25 @@
+{
+  "train_patients": 14228,
+  "train_checks": 187888,
+  "val_auroc": 0.7733856933496553,
+  "calib_auroc": 0.7879437949977424,
+  "calib_auprc": 0.07896284276823724,
+  "q_neg": 0.03265306122448979,
+  "q_pos": 0.9885346756152126,
+  "floor": 0.14285714285714285,
+  "best_iteration": 42,
+  "params": {
+    "objective": "binary",
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_data_in_leaf": 100,
+    "feature_fraction": 0.8,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "lambda_l2": 1.0,
+    "scale_pos_weight": 7.871794423959706,
+    "metric": "average_precision",
+    "verbose": -1,
+    "seed": 42
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "hospital_B_patients": 19851,
+  "hospital_B_checks": 242651,
+  "septic_patients": 1137,
+  "auroc": {
+    "Nabd": 0.7728042571150886,
+    "NEWS2": 0.6385879654635152
+  },
+  "auprc": {
+    "Nabd": 0.041418564053915655,
+    "NEWS2": 0.019884339709589204,
+    "prevalence": 0.010562495106140095
+  },
+  "matched_threshold": 0.028832292167227293,
+  "rules": {
+    "NEWS2 >= 5": {
+      "sensitivity_patients": 0.5145118733509235,
+      "median_lead_time_h": 13.0,
+      "false_alarm_patients": 0.41546435823447686,
+      "ppv_checks": 0.024821880027579867,
+      "alerts_per_100_patient_hours": 4.2277959852803795,
+      "alert_rate_checks": 0.12551771886371785
+    },
+    "Nabd, same alert rate as NEWS2": {
+      "sensitivity_patients": 0.6543535620052771,
+      "median_lead_time_h": 20.0,
+      "false_alarm_patients": 0.36299027466068184,
+      "ppv_checks": 0.03830922865013774,
+      "alerts_per_100_patient_hours": 4.837319318877455,
+      "alert_rate_checks": 0.14361366736588763
+    },
+    "Nabd, conformal high or floor": {
+      "sensitivity_patients": 0.45646437994722955,
+      "median_lead_time_h": 22.0,
+      "false_alarm_patients": 0.12958213102490115,
+      "ppv_checks": 0.05283580502843778,
+      "alerts_per_100_patient_hours": 2.6114694773313123,
+      "alert_rate_checks": 0.07753110434327491
+    }
+  },
+  "levels": {
+    "low": 0.562,
+    "uncertain": 0.3605,
+    "high": 0.0775
+  },
+  "uncertain_rate": 0.36047656922905735,
+  "floor": 0.14285714285714285,
+  "subgroups": {
+    "Age 65+": {
+      "checks": 111924,
+      "Nabd": 0.7819383516153007,
+      "NEWS2": 0.6338739270133328
+    },
+    "Age < 65": {
+      "checks": 130727,
+      "Nabd": 0.7650667475945688,
+      "NEWS2": 0.6424003184536851
+    },
+    "With lab results": {
+      "checks": 135888,
+      "Nabd": 0.7948207331276197,
+      "NEWS2": 0.6366042454012667
+    },
+    "Without lab results": {
+      "checks": 106763,
+      "Nabd": 0.7013788682159953,
+      "NEWS2": 0.6313274974266038
+    }
+  },
+  "budget_replay": [
+    {
+      "budget": 1,
+      "alerts_per_100_patient_hours": 5.710559595320898,
+      "sensitivity_patients": 0.4358974358974359
+    },
+    {
+      "budget": 2,
+      "alerts_per_100_patient_hours": 6.439693329117927,
+      "sensitivity_patients": 0.4444444444444444
+    },
+    {
+      "budget": "none",
+      "alerts_per_100_patient_hours": 6.6069923068816525,
+      "sensitivity_patients": 0.4444444444444444
+    }
+  ]
+}

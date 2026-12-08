@@ -28,7 +28,7 @@ KEEP_AFTER_ONSET_H = 0          # stop scoring a patient once sepsis onset is re
 
 # Conformal prediction (class-conditional / Mondrian), error rate per class
 CONFORMAL_ALPHA_NEG = 0.10
-CONFORMAL_ALPHA_POS = 0.20
+CONFORMAL_ALPHA_POS = 0.50
 
 # Alert manager
 SAFETY_FLOOR_TOP_FRACTION = 0.005   # floor = risk level of the top 0.5% of checks on calibration data
