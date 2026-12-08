@@ -1,7 +1,8 @@
 .venv/
-data/
+data/*
+!data/.gitkeep
+data_synthetic/
 models/*.joblib
-models/*.txt
 __pycache__/
 *.pyc
 .DS_Store
