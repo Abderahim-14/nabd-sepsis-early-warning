@@ -3,6 +3,7 @@
 Run:  python -m src.data      (writes data/processed_A.pkl and data/processed_B.pkl)
 """
 import zlib
+from typing import Optional
 from pathlib import Path
 
 import numpy as np
@@ -32,7 +33,7 @@ def simulate_ed(df: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
     return df
 
 
-def process_patient(path: Path, hospital: str) -> pd.DataFrame | None:
+def process_patient(path: Path, hospital: str) -> Optional[pd.DataFrame]:
     raw = pd.read_csv(path, sep="|")
     if raw.empty:
         return None
@@ -57,7 +58,7 @@ def process_patient(path: Path, hospital: str) -> pd.DataFrame | None:
     return feats
 
 
-def build(glob: str, hospital: str, limit: int | None = None) -> pd.DataFrame:
+def build(glob: str, hospital: str, limit: Optional[int] = None) -> pd.DataFrame:
     files = sorted(DATA_DIR.glob(glob))
     if limit:
         files = files[:limit]
@@ -68,7 +69,7 @@ def build(glob: str, hospital: str, limit: int | None = None) -> pd.DataFrame:
     return pd.concat([p for p in parts if p is not None], ignore_index=True)
 
 
-def main(limit: int | None = None):
+def main(limit: Optional[int] = None):
     for glob, h in ((SET_A_GLOB, "A"), (SET_B_GLOB, "B")):
         df = build(glob, h, limit)
         out = DATA_DIR / f"processed_{h}.pkl"

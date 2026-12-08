@@ -3,6 +3,7 @@
 Run:  uvicorn src.api:app --reload      then open http://127.0.0.1:8000
 """
 import json
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
@@ -25,29 +26,29 @@ FIELD_TO_COL = {"hr": "HR", "rr": "Resp", "sbp": "SBP", "temp": "Temp", "spo2": 
 
 class Check(BaseModel):
     hour: int = Field(ge=0, le=240)
-    hr: float | None = None
-    rr: float | None = None
-    sbp: float | None = None
-    temp: float | None = None
-    spo2: float | None = None
-    lactate: float | None = None
-    wbc: float | None = None
-    creatinine: float | None = None
+    hr: Optional[float] = None
+    rr: Optional[float] = None
+    sbp: Optional[float] = None
+    temp: Optional[float] = None
+    spo2: Optional[float] = None
+    lactate: Optional[float] = None
+    wbc: Optional[float] = None
+    creatinine: Optional[float] = None
 
 
 class Patient(BaseModel):
     id: str
     age: float
-    checks: list[Check]
+    checks: List[Check]
 
 
 class BoardRequest(BaseModel):
     hour: int
     budget: int = 1
-    patients: list[Patient]
+    patients: List[Patient]
 
 
-def to_hourly(p: Patient, upto: int | None = None) -> pd.DataFrame:
+def to_hourly(p: Patient, upto: Optional[int] = None) -> pd.DataFrame:
     checks = [c for c in p.checks if upto is None or c.hour <= upto]
     if not checks:
         return pd.DataFrame()
@@ -62,7 +63,7 @@ def to_hourly(p: Patient, upto: int | None = None) -> pd.DataFrame:
     return df
 
 
-def predict_patient(p: Patient, upto: int | None = None):
+def predict_patient(p: Patient, upto: Optional[int] = None):
     df = to_hourly(p, upto)
     if df.empty:
         return None

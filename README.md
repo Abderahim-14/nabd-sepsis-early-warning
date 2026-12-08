@@ -19,11 +19,12 @@ Model inputs: heart rate, breathing rate, systolic BP, temperature, SpO₂ (late
 optional lactate / WBC / creatinine, age, hours since the previous check, NEWS2. AVPU is **not** in PhysioNet 2019,
 so the model does not use it (the demo still uses it for NEWS2).
 
-## Run it (Python 3.10+)
+## Run it (Python 3.9+)
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+# macOS: LightGBM needs OpenMP -> brew install libomp
 
 # 1. Data (open access, ~40,000 patients; no account needed). On a Mac: brew install wget
 cd data && wget -r -N -c -np -nH --cut-dirs=3 https://physionet.org/files/challenge-2019/1.0.0/training/ && cd ..
