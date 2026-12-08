@@ -46,19 +46,25 @@ Optional, for "Snap the monitor": `brew install tesseract` (macOS). Demo monitor
 
 Inspired by deployed systems (Duke Sepsis Watch, Johns Hopkins TREWS, UC San Diego COMPOSER, eCART, CONCERN):
 
-- **Ward board** ranked by priority, with the model's risk, prediction set and SHAP reasons next to NEWS2.
+- **Overview**: highest-risk patient as a multiple of the average ED patient, risk over the shift, a waterfall of
+  why the model flagged them (SHAP turned into risk points), a model-result card and a "needs you" list.
+- **Ward board** ranked by priority, with the model's risk, its answer (sepsis / no sepsis / not sure), SHAP
+  reasons and a trend next to NEWS2. Filters by status.
 - **Escalation chain**: an unacknowledged alert goes from the doctor on duty to the nurse in charge (15 min) and the
   senior physician (30 min). Demo clock: 1 second = 1 minute.
-- **Structured confirmation**: suspected source, bedside qSOFA (pre-filled from vitals), and the decision, including
-  "sepsis likely but no ICU bed / no antibiotics".
-- **Hour-1 bundle tracker with antibiotic stewardship**: cultures before antibiotics prompt, lactate, fluids when
-  needed, 48-hour antibiotic review reminder.
-- **Nurse station**: re-check schedule (who to measure next), vitals entry with import from the DME (simulated) or a
-  monitor photo (OCR), live NEWS2 and model preview, entry time measured.
-- **Shift handover** generated from the board, the log and the capacity register.
-- **Management**: response times, escalations, bundle completion, cultures-before-antibiotics rate and the
-  **capacity register** of what blocked treatment.
-- **Decision log** of every alert, acknowledgement, decision and reason.
+- **Confirm sepsis**: likely source, bedside qSOFA (pre-filled from vitals) and the decision: start the bundle,
+  re-check in 1 hour, or not sepsis.
+- **Hour-1 bundle with antibiotic stewardship**: antibiotics stay locked until cultures are taken (with an override
+  when cultures are not possible), lactate, fluids when needed, 48-hour antibiotic review.
+- **Nurse station**: re-check schedule, vitals entry typed, imported from the DME (simulated) or read from a monitor
+  photo (OCR), with a live preview of the new risk.
+- **Handover** written from the shift log, with open items and a sign-off checklist (copy or print).
+- **Decision log** of every alert, acknowledgement, decision and reason, with CSV export.
+- **Model results** and **Fairness** read live from `reports/metrics.json`.
+- **Capacity**: resources, the register of what blocked treatment, and the alert budget setting.
+- **What is real**: what is real, simulated, or not done yet.
+
+The "Demo guide" bar walks through the night shift step by step; the arrows next to the clock move one hour.
 
 No data yet? Smoke-test the whole pipeline on invented patients (never report these numbers):
 
