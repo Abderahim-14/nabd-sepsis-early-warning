@@ -22,13 +22,17 @@ so the model does not use it (the demo still uses it for NEWS2).
 
 ## Run it (Python 3.9+)
 
+**Just want to run the demo?** The data is not in the repo, and you don't need it: the trained model
+(`models/nabd.joblib`) and the results (`reports/`) are committed. Install the requirements and run
+`uvicorn src.api:app`, then open http://127.0.0.1:8000. Download the data only to retrain or re-evaluate.
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 # macOS: LightGBM needs OpenMP -> brew install libomp
 
-# 1. Data (open access, ~40,000 patients; no account needed). On a Mac: brew install wget
-cd data && wget -r -N -c -np -nH --cut-dirs=3 https://physionet.org/files/challenge-2019/1.0.0/training/ && cd ..
+# 1. Data (open access, ~40,000 patients, ~181 MB; no account needed). Needs the AWS CLI: brew install awscli
+aws s3 sync --no-sign-request s3://physionet-open/challenge-2019/1.0.0/training/ data/training/
 
 # 2. Build features, train, evaluate
 python -m src.data          # ~5 min  -> data/processed_A.pkl, processed_B.pkl
