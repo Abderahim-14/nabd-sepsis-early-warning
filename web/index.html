@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nabd live demo</title>
+<meta name="claude:search" content="Interactive prototype of Nabd, a sepsis early-warning tool for emergency departments. A presenter replays a simulated night shift with synthetic patients, sees a ward board ranked by risk, opens explained alert cards next to the NEWS2 score, enters vitals and confirms or dismisses alerts into a decision log. Clinical tablet-style interface.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE clinical, calm, exact — a tool a tired night-shift nurse trusts
+   IDEA the ED tablet at the nursing station: a ranked ward board and a bedside alert card
+   PICTURE the live board + alert card with risk band, reasons and NEWS2 side by side
+   COLOUR AND TYPE white ground, deep teal brand, semantic red/amber only for states; IBM Plex Sans, tabular numbers
+   LAYOUT top bar with shift clock, presenter steps, board left, patient card right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#0e1214);--card:light-dark(#fff,#161c1f);--ink:light-dark(#12181b,#e8eef0);--mute:light-dark(#5b676d,#93a1a7);--line:light-dark(#dde3e6,#273034);--brand:light-dark(#0f5e63,#5cc3c8);--brandsoft:light-dark(#e3f1f1,#123033);--red:light-dark(#c4271b,#ff6b5e);--redsoft:light-dark(#fdecea,#3a1714);--amb:light-dark(#b26a00,#ffb547);--ambsoft:light-dark(#fff4e0,#33260d);--grey:light-dark(#eef1f2,#1e2528)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px max(3vw,14px);background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center}
+.brand b{font-size:22px;letter-spacing:-.01em;color:var(--brand)}
+.brand span{color:var(--mute);font-size:13px;line-height:1.3}
+.clock{display:flex;align-items:center;gap:6px}
+.clock .t{font-size:26px;font-weight:600;min-width:84px;text-align:center}
+.ib{min-width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600;padding:0 12px}
+.ib:hover{border-color:var(--brand)}
+.ib.pri{background:var(--brand);color:light-dark(#fff,#0e1214);border-color:var(--brand)}
+.set{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.set select{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px}
+.sim{background:var(--ambsoft);color:var(--ink);font-size:13px;padding:8px max(3vw,14px);border-bottom:1px solid var(--line)}
+.sim b{color:var(--amb)}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="var(--brand)"/><path d="M6 20h7l3-8 5 15 3-9h8" fill="none" stroke="var(--card)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b>Nabd</b><br><span>Sepsis early warning · ED night shift</span></div>
+  </div>
+  <div class="clock" aria-label="Shift time">
+    <button class="ib" id="prev" aria-label="Previous hour">◀</button>
+    <div class="t" id="time">22:00</div>
+    <button class="ib" id="next" aria-label="Next hour">▶</button>
+    <button class="ib pri" id="play">Play shift</button>
+  </div>
+  <div class="set">
+    <label>Alert budget <select id="budget"><option value="1" selected>1 (1 doctor, busy)</option><option value="2">2</option><option value="3">3</option></select></label>
+    <label>Safety floor <select id="floor"><option value="0.85" selected>risk ≥ 0.85</option><option value="0.9">risk ≥ 0.90</option></select></label>
+    <button class="ib" id="reset">Reset</button>
+  </div>
+</header>
+<div class="sim"><b>Live model <span id="ver"></span>.</b> Trained on PhysioNet 2019 (hospital A), tested on hospital B. Synthetic patients only. <b>Not validated in Algeria</b>; not for clinical use.</div>
+
+<style>
+.steps{display:flex;gap:8px;overflow-x:auto;padding:12px max(3vw,14px);scroll-snap-type:x mandatory}
+.steps button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-size:13px}
+.steps button.on{border-color:var(--brand);background:var(--brandsoft);font-weight:600}
+.narr{margin:0 max(3vw,14px);padding:10px 14px;border-left:3px solid var(--brand);background:var(--card);border-radius:0 8px 8px 0;font-size:14px}
+.tabs{display:flex;gap:4px;padding:14px max(3vw,14px) 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;font-weight:500;color:var(--mute)}
+.tabs button.on{color:var(--ink);border-color:var(--brand)}
+.view{display:none;padding:16px max(3vw,14px) 40px}.view.on{display:block}
+</style>
+<nav class="steps" id="steps" aria-label="Presenter steps"></nav>
+<p class="narr" id="narr"></p>
+<nav class="tabs" role="tablist">
+  <button class="on" data-v="board">Ward board</button>
+  <button data-v="entry">Nurse: vitals entry</button>
+  <button data-v="log">Decision log <span id="logn"></span></button>
+  <button data-v="model">Model results</button>
+  <button data-v="about">What is real</button>
+</nav>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:16px}.ph span{font-size:13px;color:var(--mute)}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 64px 64px;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;border-left:4px solid transparent;border-top:0;border-right:0}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--grey)}.row.sel{background:var(--brandsoft)}
+.row .who b{display:block}.row .who small,.row .vit{color:var(--mute);font-size:12.5px}
+.num{text-align:right}.num b{font-size:18px;display:block}.num small{font-size:11.5px;color:var(--mute)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.b-alert{background:var(--red);color:#fff}.b-unc{background:var(--ambsoft);color:var(--amb);border:1px solid var(--amb)}
+.b-low{background:var(--grey);color:var(--mute)}.b-queue{background:var(--redsoft);color:var(--red);border:1px dashed var(--red)}
+.b-done{background:var(--brandsoft);color:var(--brand)}.b-dis{background:var(--grey);color:var(--ink);border:1px solid var(--line)}
+.row.s-alert{border-left-color:var(--red)}.row.s-unc{border-left-color:var(--amb)}.row.s-queue{border-left-color:var(--red)}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) 52px 52px;row-gap:4px}.row .vit{display:none}.row>.who{grid-column:1;grid-row:1}.row>span:nth-child(2){grid-column:1;grid-row:2}.row>.num:nth-child(3){grid-column:2;grid-row:1/3}.row>.num:nth-child(4){grid-column:3;grid-row:1/3}}
+.legend{padding:10px 16px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
+</style>
+<section class="view on" id="v-board">
+ <div class="grid">
+  <div class="panel">
+    <div class="ph"><h2>Ward board, ED zone B</h2><span id="boardmeta"></span></div>
+    <div id="rows"></div>
+    <div class="legend">Sorted by priority: alerts, then uncertain, then risk. NEWS2 ≥ 5 would trigger escalation under the current protocol. Sample data.</div>
+  </div>
+  <div class="panel" id="card"></div>
+ </div>
+</section>
+
+<style>
+.cardin{padding:16px}
+.ctop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ctop h3{margin:0;font-size:20px}.ctop p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin:16px 0}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px}
+.box h4{margin:0 0 6px;font-size:12.5px;color:var(--mute);font-weight:500}
+.big{font-size:34px;font-weight:700;line-height:1}
+.band{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--grey) 0 50%,var(--redsoft) 50% 85%,color-mix(in srgb,var(--red) 30%,transparent) 85%);margin:12px 0 4px}
+.band i{position:absolute;top:-3px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.band em{position:absolute;top:-6px;width:3px;height:24px;background:var(--ink);border-radius:2px}
+.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}
+.reasons{margin:0;padding-left:20px}.reasons li{margin:3px 0}
+.fig{position:relative;height:150px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts button{min-height:44px;border-radius:10px;padding:0 14px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.acts .ok{background:var(--brand);color:light-dark(#fff,#0e1214);border-color:var(--brand)}
+.acts select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 8px;flex:1 1 200px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.proto{margin-top:12px;padding:12px;border-radius:12px;background:var(--brandsoft);font-size:14px}
+.proto ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:520px){.duo{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.form{max-width:760px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+@media(max-width:600px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fgrid label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+.fgrid input,.form select{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:18px}
+.av{display:flex;gap:6px}.av button{flex:1;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.av button.on{background:var(--brand);color:light-dark(#fff,#0e1214);border-color:var(--brand)}
+.live{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.live .box{flex:1 1 180px}
+</style>
+<section class="view" id="v-entry">
+ <div class="panel form"><div class="cardin">
+  <h3 style="margin:0">Record a vitals check</h3>
+  <p class="note" style="margin-top:2px">Target: under 30 seconds. Previous values are pre-filled for comparison; change what you measured.</p>
+  <label style="display:block;margin-top:14px;font-size:13px;color:var(--mute)">Patient<br><select id="fp" style="width:100%"></select></label>
+  <div class="fgrid">
+    <label>Respiratory rate /min<input id="f-rr" type="number" inputmode="numeric"></label>
+    <label>SpO₂ %<input id="f-s" type="number" inputmode="numeric"></label>
+    <label>Systolic BP mmHg<input id="f-sbp" type="number" inputmode="numeric"></label>
+    <label>Heart rate bpm<input id="f-hr" type="number" inputmode="numeric"></label>
+    <label>Temperature °C<input id="f-t" type="number" step="0.1" inputmode="decimal"></label>
+    <label>Lactate mmol/L (optional)<input id="f-lac" type="number" step="0.1" inputmode="decimal" placeholder="not taken"></label>
+    <label>Consciousness (AVPU)<div class="av" id="f-av"><button data-a="A">A</button><button data-a="V">V</button><button data-a="P">P</button><button data-a="U">U</button></div></label>
+  </div>
+  <div class="live">
+    <div class="box"><h4>NEWS2 (real rules)</h4><div class="big" id="lnews">–</div></div>
+    <div class="box"><h4>Nabd preview (live model)</h4><div class="big" id="lrisk">–</div><div class="note" id="lout" style="margin:4px 0 0"></div></div>
+  </div>
+  <div class="acts"><button class="ok" id="save">Save check at <span id="savet"></span></button><span class="note" id="saved" aria-live="polite"></span></div>
+ </div></div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:500;white-space:nowrap}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-log">
+ <div class="panel">
+  <div class="ph"><h2>Decision log</h2><span>Shared record of what Nabd showed and what each person decided</span></div>
+  <div class="scroll" id="logt"></div>
+ </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.figs{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px}
+.figs img{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+.figs .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+td.n{text-align:right;white-space:nowrap}
+</style>
+<section class="view" id="v-model">
+ <div class="panel"><div class="cardin">
+  <h3 style="margin:0">How the model performs on a hospital it never saw</h3>
+  <p class="note" style="margin-top:2px">Trained on hospital A, evaluated on hospital B of PhysioNet 2019, after simulating ED conditions (checks every 2–4 h, 70% of lab values removed). Numbers come from <code>reports/metrics.json</code>.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="scroll" id="rulest"></div>
+  <div class="figs"><img src="/reports/comparison.png" alt="Nabd vs NEWS2 on hospital B"><div class="two"><img src="/reports/calibration.png" alt="Calibration plot"><img src="/reports/subgroups.png" alt="Performance by subgroup"></div></div>
+ </div></div>
+</section>
+
+<section class="view" id="v-about">
+ <div class="panel"><div class="cardin" style="max-width:860px">
+  <h3 style="margin:0 0 6px">What is real and what is not</h3>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Element</th><th>Status</th></tr></thead>
+   <tbody>
+    <tr><td>Risk model</td><td><b>Real</b>: LightGBM trained on PhysioNet 2019 hospital A, with ED-style sparse vitals and missing labs</td></tr>
+    <tr><td>Calibration and uncertainty</td><td><b>Real</b>: isotonic calibration and class-conditional conformal prediction on held-out hospital-A patients</td></tr>
+    <tr><td>Top reasons</td><td><b>Real</b>: SHAP values from the model (LightGBM pred_contrib), turned into sentences</td></tr>
+    <tr><td>Alert budget and safety floor</td><td><b>Real</b> decision logic; floor = top 0.5% of risk on calibration data</td></tr>
+    <tr><td>NEWS2</td><td><b>Real</b> official rules (scale 1, room air), including AVPU on this screen</td></tr>
+    <tr><td>Evaluation</td><td><b>Real</b> results on hospital B (see Model results)</td></tr>
+    <tr><td>Patients on the ward board</td><td><b>Synthetic</b> night-shift scenarios, no real data</td></tr>
+    <tr><td>Consciousness (AVPU)</td><td>Recorded for NEWS2 but <b>not used by the model</b>: PhysioNet 2019 has no AVPU</td></tr>
+    <tr><td>Validation in Algeria, DME integration, outcome-based recalibration</td><td><b>Proposed</b>, not built</td></tr>
+   </tbody></table></div>
+ </div></div>
+</section>
+
+<script src="/web/app.js"></script>
+</body>
+</html>
