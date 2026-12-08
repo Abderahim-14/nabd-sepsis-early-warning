@@ -14,6 +14,7 @@ and a safety floor, and logs every human decision. **Research prototype: not val
 | 2 | `src/train.py` | Trains LightGBM on hospital A, isotonic calibration, class-conditional conformal prediction, safety floor |
 | 3 | `src/evaluate.py` | Tests on hospital B against NEWS2: AUROC/AUPRC, matched alert rate, lead time, calibration, subgroups, alert-budget replay |
 | 4 | `src/api.py` + `web/` | FastAPI service and the night-shift web demo, scored live by the trained model |
+| 5 | `src/ocr.py` | "Snap the monitor": reads vital signs from a monitor photo with Tesseract OCR |
 
 Model inputs: heart rate, breathing rate, systolic BP, temperature, SpO₂ (latest value, change over 3 h and 6 h),
 optional lactate / WBC / creatinine, age, hours since the previous check, NEWS2. AVPU is **not** in PhysioNet 2019,
@@ -37,6 +38,27 @@ python -m src.evaluate      # ~5 min  -> reports/metrics.json + comparison/calib
 # 3. Demo
 uvicorn src.api:app         # open http://127.0.0.1:8000
 ```
+
+Optional, for "Snap the monitor": `brew install tesseract` (macOS). Demo monitor photos are in `web/samples/`
+(regenerate with `python scripts/make_monitor_samples.py`).
+
+## Demo features (hospital workflow)
+
+Inspired by deployed systems (Duke Sepsis Watch, Johns Hopkins TREWS, UC San Diego COMPOSER, eCART, CONCERN):
+
+- **Ward board** ranked by priority, with the model's risk, prediction set and SHAP reasons next to NEWS2.
+- **Escalation chain**: an unacknowledged alert goes from the doctor on duty to the nurse in charge (15 min) and the
+  senior physician (30 min). Demo clock: 1 second = 1 minute.
+- **Structured confirmation**: suspected source, bedside qSOFA (pre-filled from vitals), and the decision, including
+  "sepsis likely but no ICU bed / no antibiotics".
+- **Hour-1 bundle tracker with antibiotic stewardship**: cultures before antibiotics prompt, lactate, fluids when
+  needed, 48-hour antibiotic review reminder.
+- **Nurse station**: re-check schedule (who to measure next), vitals entry with import from the DME (simulated) or a
+  monitor photo (OCR), live NEWS2 and model preview, entry time measured.
+- **Shift handover** generated from the board, the log and the capacity register.
+- **Management**: response times, escalations, bundle completion, cultures-before-antibiotics rate and the
+  **capacity register** of what blocked treatment.
+- **Decision log** of every alert, acknowledgement, decision and reason.
 
 No data yet? Smoke-test the whole pipeline on invented patients (never report these numbers):
 

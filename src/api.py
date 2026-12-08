@@ -16,6 +16,7 @@ from .alerting import ward_board
 from .config import LABS, REPORTS_DIR, VITALS, WEB_DIR
 from .features import patient_features
 from .nabd_model import NabdModel
+from . import ocr
 
 app = FastAPI(title="Nabd sepsis early warning", version="1.0")
 model = NabdModel.load()
@@ -72,6 +73,40 @@ def predict_patient(p: Patient, upto: Optional[int] = None):
         return None
     res = model.predict(feats)
     return res
+
+
+SCENARIOS = json.loads((WEB_DIR / "scenarios.json").read_text())
+
+
+@app.get("/api/dme/{patient_id}")
+def dme(patient_id: str, hour: int):
+    """SIMULATED link to the hospital electronic medical record (DME): latest charted vitals up to `hour`."""
+    p = next((x for x in SCENARIOS["patients"] if x["id"] == patient_id), None)
+    if p is None:
+        raise HTTPException(404, "Unknown patient")
+    if not p.get("dme"):
+        return {"available": False, "message": "Patient not yet registered in the DME — enter vitals manually."}
+    for h in range(min(hour, len(p["v"]) - 1), -1, -1):
+        v = p["v"][h]
+        if v:
+            return {"available": True, "source": "DME (simulated)", "charted_at": SCENARIOS["hours"][h], "hour": h,
+                    "vitals": {"rr": v[0], "hr": v[1], "sbp": v[2], "temp": v[3], "spo2": v[4], "avpu": v[5],
+                               "lactate": v[6] if len(v) > 6 else None}}
+    return {"available": False, "message": "No vitals charted yet."}
+
+
+class Photo(BaseModel):
+    image_base64: str
+
+
+@app.post("/api/ocr")
+def read_monitor(photo: Photo):
+    """Snap the monitor: OCR the vital signs from a monitor photo. The nurse confirms every value."""
+    import base64
+    if not ocr.available():
+        raise HTTPException(503, "Tesseract is not installed on this computer (macOS: brew install tesseract).")
+    data = base64.b64decode(photo.image_base64.split(",")[-1])
+    return ocr.read_vitals(data)
 
 
 @app.get("/api/info")

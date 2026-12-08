@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nabd live demo</title>
-<meta name="claude:search" content="Interactive prototype of Nabd, a sepsis early-warning tool for emergency departments. A presenter replays a simulated night shift with synthetic patients, sees a ward board ranked by risk, opens explained alert cards next to the NEWS2 score, enters vitals and confirms or dismisses alerts into a decision log. Clinical tablet-style interface.">
+<meta name="claude:search" content="Nabd, a sepsis early-warning tool for emergency departments, scored live by a trained model. A presenter replays a synthetic night shift: ward board ranked by risk, escalation chain for unacknowledged alerts, structured sepsis confirmation, hour-1 bundle tracker with antibiotic stewardship, nurse station with re-check schedule, electronic-record import and monitor photo reading, shift handover and capacity register.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE clinical, calm, exact — a tool a tired night-shift nurse trusts
-   IDEA the ED tablet at the nursing station: a ranked ward board and a bedside alert card
-   PICTURE the live board + alert card with risk band, reasons and NEWS2 side by side
+   IDEA the ED tablet at the nursing station: ranked board, bedside card, a workflow that follows each alert to treatment
+   PICTURE the live board + patient card with escalation, journey and bundle tracker
    COLOUR AND TYPE white ground, deep teal brand, semantic red/amber only for states; IBM Plex Sans, tabular numbers
-   LAYOUT top bar with shift clock, presenter steps, board left, patient card right; stacks under 900px */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#0e1214);--card:light-dark(#fff,#161c1f);--ink:light-dark(#12181b,#e8eef0);--mute:light-dark(#5b676d,#93a1a7);--line:light-dark(#dde3e6,#273034);--brand:light-dark(#0f5e63,#5cc3c8);--brandsoft:light-dark(#e3f1f1,#123033);--red:light-dark(#c4271b,#ff6b5e);--redsoft:light-dark(#fdecea,#3a1714);--amb:light-dark(#b26a00,#ffb547);--ambsoft:light-dark(#fff4e0,#33260d);--grey:light-dark(#eef1f2,#1e2528)}
+   LAYOUT top bar with shift clock, presenter steps, tabs; board left, patient card right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f7,#0e1214);--card:light-dark(#fff,#161c1f);--ink:light-dark(#12181b,#e8eef0);--mute:light-dark(#5b676d,#93a1a7);--line:light-dark(#dde3e6,#273034);--brand:light-dark(#0f5e63,#5cc3c8);--brandsoft:light-dark(#e3f1f1,#123033);--red:light-dark(#c4271b,#ff6b5e);--redsoft:light-dark(#fdecea,#3a1714);--amb:light-dark(#b26a00,#ffb547);--ambsoft:light-dark(#fff4e0,#33260d);--grey:light-dark(#eef1f2,#1e2528);--ok:light-dark(#1f7a3a,#6fd68f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-button,select,input{font:inherit;color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -28,22 +28,20 @@ button{cursor:pointer}
 <style>
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px max(3vw,14px);background:var(--card);border-bottom:1px solid var(--line)}
 .brand{display:flex;gap:10px;align-items:center}
-.brand b{font-size:22px;letter-spacing:-.01em;color:var(--brand)}
-.brand span{color:var(--mute);font-size:13px;line-height:1.3}
+.brand b{font-size:22px;color:var(--brand)}.brand span{color:var(--mute);font-size:13px;line-height:1.3}
 .clock{display:flex;align-items:center;gap:6px}
-.clock .t{font-size:26px;font-weight:600;min-width:84px;text-align:center}
+.clock .t{font-size:26px;font-weight:600;min-width:92px;text-align:center}
 .ib{min-width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600;padding:0 12px}
 .ib:hover{border-color:var(--brand)}
-.ib.pri{background:var(--brand);color:light-dark(#fff,#0e1214);border-color:var(--brand)}
+.ib.pri,.ok{background:var(--brand)!important;color:light-dark(#fff,#0e1214)!important;border-color:var(--brand)!important}
 .set{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
 .set select{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px}
-.sim{background:var(--ambsoft);color:var(--ink);font-size:13px;padding:8px max(3vw,14px);border-bottom:1px solid var(--line)}
-.sim b{color:var(--amb)}
+.sim{background:var(--ambsoft);font-size:13px;padding:8px max(3vw,14px);border-bottom:1px solid var(--line)}.sim b{color:var(--amb)}
 </style>
 <header class="top">
   <div class="brand">
     <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="var(--brand)"/><path d="M6 20h7l3-8 5 15 3-9h8" fill="none" stroke="var(--card)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><b>Nabd</b><br><span>Sepsis early warning · ED night shift</span></div>
+    <div><b>Nabd</b><br><span>Sepsis early warning · ED zone B</span></div>
   </div>
   <div class="clock" aria-label="Shift time">
     <button class="ib" id="prev" aria-label="Previous hour">◀</button>
@@ -53,11 +51,10 @@ button{cursor:pointer}
   </div>
   <div class="set">
     <label>Alert budget <select id="budget"><option value="1" selected>1 (1 doctor, busy)</option><option value="2">2</option><option value="3">3</option></select></label>
-    <label>Safety floor <select id="floor"><option value="0.85" selected>risk ≥ 0.85</option><option value="0.9">risk ≥ 0.90</option></select></label>
     <button class="ib" id="reset">Reset</button>
   </div>
 </header>
-<div class="sim"><b>Live model <span id="ver"></span>.</b> Trained on PhysioNet 2019 (hospital A), tested on hospital B. Synthetic patients only. <b>Not validated in Algeria</b>; not for clinical use.</div>
+<div class="sim"><b>Live model <span id="ver"></span>.</b> Trained on PhysioNet 2019 (hospital A), tested on hospital B. Synthetic patients only. <b>Not validated in Algeria</b>; not for clinical use. Demo clock: 1 second = 1 minute.</div>
 
 <style>
 .steps{display:flex;gap:8px;overflow-x:auto;padding:12px max(3vw,14px);scroll-snap-type:x mandatory}
@@ -67,13 +64,16 @@ button{cursor:pointer}
 .tabs{display:flex;gap:4px;padding:14px max(3vw,14px) 0;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{flex:none;border:0;background:none;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;font-weight:500;color:var(--mute)}
 .tabs button.on{color:var(--ink);border-color:var(--brand)}
+.tabs .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;margin-left:4px}
 .view{display:none;padding:16px max(3vw,14px) 40px}.view.on{display:block}
 </style>
 <nav class="steps" id="steps" aria-label="Presenter steps"></nav>
 <p class="narr" id="narr"></p>
 <nav class="tabs" role="tablist">
   <button class="on" data-v="board">Ward board</button>
-  <button data-v="entry">Nurse: vitals entry</button>
+  <button data-v="nurse">Nurse station <span id="duen"></span></button>
+  <button data-v="handover">Handover</button>
+  <button data-v="mgmt">Management <span id="capn"></span></button>
   <button data-v="log">Decision log <span id="logn"></span></button>
   <button data-v="model">Model results</button>
   <button data-v="about">What is real</button>
@@ -83,115 +83,167 @@ button{cursor:pointer}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px}
-.ph{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
 .ph h2{margin:0;font-size:16px}.ph span{font-size:13px;color:var(--mute)}
-.row{display:grid;grid-template-columns:110px minmax(0,1fr) 64px 64px;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;border-left:4px solid transparent;border-top:0;border-right:0}
-.row:last-child{border-bottom:0}
-.row:hover{background:var(--grey)}.row.sel{background:var(--brandsoft)}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr) 64px 64px;gap:10px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--line);border-left:4px solid transparent;cursor:pointer;width:100%;text-align:left;background:none}
+.row:last-child{border-bottom:0}.row:hover{background:var(--grey)}.row.sel{background:var(--brandsoft)}
 .row .who b{display:block}.row .who small,.row .vit{color:var(--mute);font-size:12.5px}
 .num{text-align:right}.num b{font-size:18px;display:block}.num small{font-size:11.5px;color:var(--mute)}
-.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;margin:0 4px 2px 0}
 .b-alert{background:var(--red);color:#fff}.b-unc{background:var(--ambsoft);color:var(--amb);border:1px solid var(--amb)}
 .b-low{background:var(--grey);color:var(--mute)}.b-queue{background:var(--redsoft);color:var(--red);border:1px dashed var(--red)}
-.b-done{background:var(--brandsoft);color:var(--brand)}.b-dis{background:var(--grey);color:var(--ink);border:1px solid var(--line)}
-.row.s-alert{border-left-color:var(--red)}.row.s-unc{border-left-color:var(--amb)}.row.s-queue{border-left-color:var(--red)}
+.b-done,.b-prot{background:var(--brandsoft);color:var(--brand)}.b-dis{background:var(--grey);color:var(--ink);border:1px solid var(--line)}
+.b-esc{background:var(--ink);color:var(--card)}
+.row.s-alert{border-left-color:var(--red)}.row.s-unc{border-left-color:var(--amb)}.row.s-queue{border-left-color:var(--red)}.row.s-prot{border-left-color:var(--brand)}
 @media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) 52px 52px;row-gap:4px}.row .vit{display:none}.row>.who{grid-column:1;grid-row:1}.row>span:nth-child(2){grid-column:1;grid-row:2}.row>.num:nth-child(3){grid-column:2;grid-row:1/3}.row>.num:nth-child(4){grid-column:3;grid-row:1/3}}
 .legend{padding:10px 16px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
+.cardin{padding:16px}
+.ctop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ctop h3{margin:0;font-size:20px}.ctop p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin:14px 0}
+@media(max-width:520px){.duo{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px}
+.box h4{margin:0 0 6px;font-size:12.5px;color:var(--mute);font-weight:500}
+.big{font-size:34px;font-weight:700;line-height:1}
+.reasons{margin:0;padding-left:20px}.reasons li{margin:3px 0}
+.fig{position:relative;height:150px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button,.btn{min-height:44px;border-radius:10px;padding:0 14px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.acts select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 8px;flex:1 1 200px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.esc{margin-top:12px;border-radius:12px;padding:12px 14px;background:var(--redsoft);border:1px solid var(--red)}
+.esc b{color:var(--red)}
+.chain{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chain span{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute)}
+.chain span.on{border-color:var(--red);color:var(--red);font-weight:600}.chain span.done{color:var(--ink)}
+.journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0 4px}
+.journey div{font-size:12px;text-align:center;padding:6px 4px;border-radius:8px;background:var(--grey);color:var(--mute)}
+.journey div.on{background:var(--brand);color:light-dark(#fff,#0e1214);font-weight:600}.journey div.past{background:var(--brandsoft);color:var(--brand)}
+.bundle{margin-top:12px}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px}
+.tick.y{background:var(--ok);border-color:var(--ok);color:#fff}.tick.na{background:var(--grey)}
+.item small{display:block;color:var(--mute);font-size:12.5px}
+.warn{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--ambsoft);border:1px solid var(--amb);font-size:14px}
 </style>
 <section class="view on" id="v-board">
  <div class="grid">
   <div class="panel">
-    <div class="ph"><h2>Ward board, ED zone B</h2><span id="boardmeta"></span></div>
+    <div class="ph"><h2>Ward board</h2><span id="boardmeta"></span></div>
     <div id="rows"></div>
-    <div class="legend">Sorted by priority: alerts, then uncertain, then risk. NEWS2 ≥ 5 would trigger escalation under the current protocol. Sample data.</div>
+    <div class="legend">Alerts first, then queued, uncertain, under protocol, low risk. NEWS2 ≥ 5 would trigger escalation under the current protocol. Synthetic patients.</div>
   </div>
   <div class="panel" id="card"></div>
  </div>
 </section>
 
 <style>
-.cardin{padding:16px}
-.ctop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
-.ctop h3{margin:0;font-size:20px}.ctop p{margin:2px 0 0;color:var(--mute);font-size:13px}
-.duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;margin:16px 0}
-.box{border:1px solid var(--line);border-radius:12px;padding:12px}
-.box h4{margin:0 0 6px;font-size:12.5px;color:var(--mute);font-weight:500}
-.big{font-size:34px;font-weight:700;line-height:1}
-.band{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--grey) 0 50%,var(--redsoft) 50% 85%,color-mix(in srgb,var(--red) 30%,transparent) 85%);margin:12px 0 4px}
-.band i{position:absolute;top:-3px;height:18px;border-radius:5px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
-.band em{position:absolute;top:-6px;width:3px;height:24px;background:var(--ink);border-radius:2px}
-.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute)}
-.reasons{margin:0;padding-left:20px}.reasons li{margin:3px 0}
-.fig{position:relative;height:150px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.acts button{min-height:44px;border-radius:10px;padding:0 14px;border:1px solid var(--line);background:var(--card);font-weight:600}
-.acts .ok{background:var(--brand);color:light-dark(#fff,#0e1214);border-color:var(--brand)}
-.acts select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 8px;flex:1 1 200px}
-.note{font-size:13px;color:var(--mute);margin:10px 0 0}
-.proto{margin-top:12px;padding:12px;border-radius:12px;background:var(--brandsoft);font-size:14px}
-.proto ul{margin:6px 0 0;padding-left:20px}
-@media(max-width:520px){.duo{grid-template-columns:minmax(0,1fr)}}
-</style>
-
-<style>
-.form{max-width:760px}
-.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.ngrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media(max-width:900px){.ngrid{grid-template-columns:minmax(0,1fr)}}
+.due{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.due:last-child{border-bottom:0}.due small{display:block;color:var(--mute);font-size:12.5px}
+.due .late{color:var(--red);font-weight:600}
+.src{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.src label.btn{display:inline-flex;align-items:center}
+.src input[type=file]{display:none}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 @media(max-width:600px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fgrid label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
 .fgrid input,.form select{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:18px}
+.fgrid input.from-photo{border:2px solid var(--amb);background:var(--ambsoft)}.fgrid input.from-dme{border:2px solid var(--brand);background:var(--brandsoft)}
+.tag{font-size:11px;font-weight:600;color:var(--amb)}.tag.d{color:var(--brand)}
 .av{display:flex;gap:6px}.av button{flex:1;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .av button.on{background:var(--brand);color:light-dark(#fff,#0e1214);border-color:var(--brand)}
-.live{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
-.live .box{flex:1 1 180px}
+.live{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 12px}.live .box{flex:1 1 170px}
+.photo{max-width:220px;border-radius:8px;border:1px solid var(--line);display:none}
 </style>
-<section class="view" id="v-entry">
- <div class="panel form"><div class="cardin">
-  <h3 style="margin:0">Record a vitals check</h3>
-  <p class="note" style="margin-top:2px">Target: under 30 seconds. Previous values are pre-filled for comparison; change what you measured.</p>
-  <label style="display:block;margin-top:14px;font-size:13px;color:var(--mute)">Patient<br><select id="fp" style="width:100%"></select></label>
-  <div class="fgrid">
-    <label>Respiratory rate /min<input id="f-rr" type="number" inputmode="numeric"></label>
-    <label>SpO₂ %<input id="f-s" type="number" inputmode="numeric"></label>
-    <label>Systolic BP mmHg<input id="f-sbp" type="number" inputmode="numeric"></label>
-    <label>Heart rate bpm<input id="f-hr" type="number" inputmode="numeric"></label>
-    <label>Temperature °C<input id="f-t" type="number" step="0.1" inputmode="decimal"></label>
-    <label>Lactate mmol/L (optional)<input id="f-lac" type="number" step="0.1" inputmode="decimal" placeholder="not taken"></label>
-    <label>Consciousness (AVPU)<div class="av" id="f-av"><button data-a="A">A</button><button data-a="V">V</button><button data-a="P">P</button><button data-a="U">U</button></div></label>
+<section class="view" id="v-nurse">
+ <div class="ngrid">
+  <div class="panel">
+    <div class="ph"><h2>Re-check schedule</h2><span>Who to measure next</span></div>
+    <div id="sched"></div>
+    <div class="legend">Due every 1 h for alert, queued, uncertain and protocol patients; every 4 h for low risk.</div>
   </div>
-  <div class="live">
-    <div class="box"><h4>NEWS2 (real rules)</h4><div class="big" id="lnews">–</div></div>
-    <div class="box"><h4>Nabd preview (live model)</h4><div class="big" id="lrisk">–</div><div class="note" id="lout" style="margin:4px 0 0"></div></div>
-  </div>
-  <div class="acts"><button class="ok" id="save">Save check at <span id="savet"></span></button><span class="note" id="saved" aria-live="polite"></span></div>
- </div></div>
-</section>
-
-<style>
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--mute);font-weight:500;white-space:nowrap}
-.empty{padding:28px;text-align:center;color:var(--mute)}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
-</style>
-<section class="view" id="v-log">
- <div class="panel">
-  <div class="ph"><h2>Decision log</h2><span>Shared record of what Nabd showed and what each person decided</span></div>
-  <div class="scroll" id="logt"></div>
+  <div class="panel form"><div class="cardin">
+    <h3 style="margin:0">Record a vitals check</h3>
+    <p class="note" style="margin-top:2px">Target: under 30 seconds. Import from the electronic record or read the monitor photo, then check every value.</p>
+    <label style="display:block;margin-top:12px;font-size:13px;color:var(--mute)">Patient<br><select id="fp" style="width:100%"></select></label>
+    <div class="src">
+      <button class="btn" id="dmebtn">Import from DME</button>
+      <label class="btn" for="photo">Snap monitor photo<input type="file" id="photo" accept="image/*" capture="environment"></label>
+      <select id="sample" class="btn" aria-label="Use a demo monitor photo"><option value="">Demo photo…</option></select>
+    </div>
+    <img id="photoprev" class="photo" alt="Monitor photo">
+    <p class="note" id="srcmsg" aria-live="polite"></p>
+    <div class="fgrid">
+      <label>Respiratory rate /min <span class="tag" id="t-rr"></span><input id="f-rr" type="number" inputmode="numeric"></label>
+      <label>SpO₂ % <span class="tag" id="t-spo2"></span><input id="f-s" type="number" inputmode="numeric"></label>
+      <label>Systolic BP mmHg <span class="tag" id="t-sbp"></span><input id="f-sbp" type="number" inputmode="numeric"></label>
+      <label>Heart rate bpm <span class="tag" id="t-hr"></span><input id="f-hr" type="number" inputmode="numeric"></label>
+      <label>Temperature °C <span class="tag" id="t-temp"></span><input id="f-t" type="number" step="0.1" inputmode="decimal"></label>
+      <label>Lactate mmol/L (optional)<input id="f-lac" type="number" step="0.1" inputmode="decimal" placeholder="not taken"></label>
+      <label style="grid-column:1/-1">Consciousness (AVPU)<div class="av" id="f-av"><button data-a="A">A · Alert</button><button data-a="V">V · Voice</button><button data-a="P">P · Pain</button><button data-a="U">U · Unresp.</button></div></label>
+    </div>
+    <div class="live">
+      <div class="box"><h4>NEWS2 (real rules)</h4><div class="big" id="lnews">–</div></div>
+      <div class="box"><h4>Nabd preview (live model)</h4><div class="big" id="lrisk">–</div><div class="note" id="lout" style="margin:4px 0 0"></div></div>
+    </div>
+    <div class="acts"><button class="ok" id="save">Save check at <span id="savet"></span></button></div>
+    <p class="note" id="saved" aria-live="polite"></p>
+  </div></div>
  </div>
 </section>
 
 <style>
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
-.figs{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px}
-.figs img{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+.hgrid .box h4{font-size:13px;color:var(--ink);font-weight:600}
+.hgrid ul{margin:0;padding-left:18px;font-size:14px}.hgrid li{margin:4px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
+.kv{font-size:24px;font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:500;white-space:nowrap}td.n{text-align:right;white-space:nowrap}
+.empty{padding:24px;text-align:center;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+.figs{display:grid;gap:16px;margin-top:12px}.figs img{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
 .figs .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-td.n{text-align:right;white-space:nowrap}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 12px}
+.opts label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;font-size:14px}
+fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:600;font-size:14px;margin-bottom:4px}
 </style>
+<section class="view" id="v-handover">
+ <div class="panel"><div class="cardin">
+  <div class="ctop"><div><h3>Shift handover · ED zone B</h3><p id="hometa"></p></div><button class="btn" id="copyho">Copy as text</button></div>
+  <div class="hgrid" id="ho"></div>
+  <p class="note" id="copymsg" aria-live="polite"></p>
+ </div></div>
+</section>
+
+<section class="view" id="v-mgmt">
+ <div class="panel"><div class="cardin">
+  <h3 style="margin:0">Management: response, stewardship and capacity</h3>
+  <p class="note" style="margin-top:2px">This shift, from the decision log. Capacity problems recorded by doctors show what blocked treatment, so the hospital can act on them.</p>
+  <div class="kpis" id="mk"></div>
+  <h4 style="margin:16px 0 6px">Capacity register</h4>
+  <div class="scroll" id="capt"></div>
+ </div></div>
+</section>
+
+<section class="view" id="v-log">
+ <div class="panel">
+  <div class="ph"><h2>Decision log</h2><span>Shared record of what Nabd showed and what each person did</span></div>
+  <div class="scroll" id="logt"></div>
+ </div>
+</section>
+
 <section class="view" id="v-model">
  <div class="panel"><div class="cardin">
   <h3 style="margin:0">How the model performs on a hospital it never saw</h3>
-  <p class="note" style="margin-top:2px">Trained on hospital A, evaluated on hospital B of PhysioNet 2019, after simulating ED conditions (checks every 2–4 h, 70% of lab values removed). Numbers come from <code>reports/metrics.json</code>.</p>
+  <p class="note" style="margin-top:2px">Trained on hospital A, evaluated on hospital B of PhysioNet 2019, after simulating ED conditions (checks every 2–4 h, 70% of lab values removed). From <code>reports/metrics.json</code>.</p>
   <div class="kpis" id="kpis"></div>
   <div class="scroll" id="rulest"></div>
   <div class="figs"><img src="/reports/comparison.png" alt="Nabd vs NEWS2 on hospital B"><div class="two"><img src="/reports/calibration.png" alt="Calibration plot"><img src="/reports/subgroups.png" alt="Performance by subgroup"></div></div>
@@ -199,23 +251,33 @@ td.n{text-align:right;white-space:nowrap}
 </section>
 
 <section class="view" id="v-about">
- <div class="panel"><div class="cardin" style="max-width:860px">
+ <div class="panel"><div class="cardin" style="max-width:900px">
   <h3 style="margin:0 0 6px">What is real and what is not</h3>
   <div class="scroll"><table class="stack">
    <thead><tr><th>Element</th><th>Status</th></tr></thead>
    <tbody>
-    <tr><td>Risk model</td><td><b>Real</b>: LightGBM trained on PhysioNet 2019 hospital A, with ED-style sparse vitals and missing labs</td></tr>
-    <tr><td>Calibration and uncertainty</td><td><b>Real</b>: isotonic calibration and class-conditional conformal prediction on held-out hospital-A patients</td></tr>
-    <tr><td>Top reasons</td><td><b>Real</b>: SHAP values from the model (LightGBM pred_contrib), turned into sentences</td></tr>
-    <tr><td>Alert budget and safety floor</td><td><b>Real</b> decision logic; floor = top 0.5% of risk on calibration data</td></tr>
-    <tr><td>NEWS2</td><td><b>Real</b> official rules (scale 1, room air), including AVPU on this screen</td></tr>
-    <tr><td>Evaluation</td><td><b>Real</b> results on hospital B (see Model results)</td></tr>
-    <tr><td>Patients on the ward board</td><td><b>Synthetic</b> night-shift scenarios, no real data</td></tr>
-    <tr><td>Consciousness (AVPU)</td><td>Recorded for NEWS2 but <b>not used by the model</b>: PhysioNet 2019 has no AVPU</td></tr>
-    <tr><td>Validation in Algeria, DME integration, outcome-based recalibration</td><td><b>Proposed</b>, not built</td></tr>
+    <tr><td>Risk model, calibration, uncertainty, reasons</td><td><b>Real</b>: LightGBM trained on PhysioNet 2019 hospital A; isotonic calibration; class-conditional conformal prediction; SHAP reasons</td></tr>
+    <tr><td>Alert budget and safety floor</td><td><b>Real</b> decision logic</td></tr>
+    <tr><td>NEWS2 and qSOFA</td><td><b>Real</b> official rules</td></tr>
+    <tr><td>Snap the monitor</td><td><b>Real</b> OCR (Tesseract) on the photo; demo photos are synthetic monitor screens. The nurse checks every value</td></tr>
+    <tr><td>Escalation chain, structured confirmation, bundle tracker, stewardship prompts, handover, capacity register, re-check schedule</td><td><b>Functional</b> workflow logic on a demo clock (1 s = 1 min)</td></tr>
+    <tr><td>DME import</td><td><b>Simulated</b>: a stand-in endpoint; the real link to the national DME is proposed</td></tr>
+    <tr><td>Patients</td><td><b>Synthetic</b>, no real data</td></tr>
+    <tr><td>Consciousness (AVPU)</td><td>Used for NEWS2 and qSOFA but <b>not by the model</b> (not in PhysioNet 2019)</td></tr>
+    <tr><td>Validation in Algeria, outcome-based recalibration</td><td><b>Proposed</b>, not built</td></tr>
    </tbody></table></div>
  </div></div>
 </section>
+
+<dialog id="cdlg"><form method="dialog" class="cardin" id="cform">
+  <h3 style="margin:0 0 2px">Confirm sepsis</h3>
+  <p class="note" style="margin:0 0 12px" id="cwho"></p>
+  <fieldset><legend>Suspected source of infection</legend><div class="opts" id="srcopts"></div></fieldset>
+  <fieldset><legend>qSOFA at the bedside <span class="note" id="qs"></span></legend><div class="opts" id="qopts"></div></fieldset>
+  <fieldset><legend>Decision</legend><div class="opts" id="dopts"></div></fieldset>
+  <p class="note" id="cmsg" aria-live="polite"></p>
+  <div class="acts"><button value="cancel" class="btn" id="ccancel" formnovalidate>Cancel</button><button class="ok" id="csubmit" value="ok">Confirm and start</button></div>
+</form></dialog>
 
 <script src="/web/app.js"></script>
 </body>
